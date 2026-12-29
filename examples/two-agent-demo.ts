@@ -6,7 +6,6 @@
  *   npm run demo:anvil                         # Starts local Anvil, deploys MockUSDC + SICEscrow, settles 10 USDC
  *   tsx examples/two-agent-demo.ts --execute   # Runs against an existing RPC / deployment
  */
-import path from "node:path";
 import { createPublicClient, http, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import {
@@ -143,10 +142,8 @@ async function runExecute() {
   const feeAfter = await posterTools.get("sic_balance")!.invoke({ account: cfg.feeRecipient });
   console.log("      Settled balances: Poster=" + posterAfter.balanceUsdc + " USDC | Worker=" + workerAfter.balanceUsdc + " USDC | FeeRecipient=" + feeAfter.balanceUsdc + " USDC");
 
-  const localBin = path.resolve("node_modules/.bin/sic-escrow-mcp");
   const mcpClient = await createSicMcpClient(
     { rpcUrl, escrow, usdc, allowWrites: false, allowMainnet },
-    { command: localBin, args: [] },
   );
   try {
     const mcpTools = await mcpClient.listTools();

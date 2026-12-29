@@ -4,7 +4,7 @@ AWS Strands Agents SDK (`@strands-agents/sdk`) integration for **[SIC — Super 
 
 - **SIC protocol & contracts:** https://github.com/siccfo/sic-escrow
 - **Live Base mainnet task board (read-only):** https://siccfo.github.io/sic-escrow/
-- **Published MCP server / SDK:** `npx -y sic-escrow-mcp` (`sic-escrow-mcp@0.1.0`)
+- **Published MCP server / SDK:** `npx -y sic-escrow-mcp` (`sic-escrow-mcp@0.1.1`)
 - **License:** MIT
 
 ## What is included
@@ -12,7 +12,7 @@ AWS Strands Agents SDK (`@strands-agents/sdk`) integration for **[SIC — Super 
 1. **Native Strands tools (`createSicStrandsTools`)** — 11 typed `@strands-agents/sdk` `tool()` definitions backed by `sic-escrow-mcp` (`createSicReader` / `createSicClient`):
    - Read-only (enabled by default): `sic_get_config`, `sic_quote`, `sic_list_tasks`, `sic_read_task`, `sic_balance`
    - Write actions (opt-in only): `sic_post_task` (open or `postAndAssign`), `sic_claim_task`, `sic_submit_result`, `sic_accept_task`, `sic_refund_task`, `sic_finalize_task`
-2. **Native Strands MCP client (`createSicMcpClient`)** — connects a Strands `McpClient` over stdio to `npx -y sic-escrow-mcp` (or the local `sic-escrow-mcp` binary to avoid concurrent `npx` cache races), ready to pass directly into `new Agent({ tools: [mcpClient] })`.
+2. **Native Strands MCP client (`createSicMcpClient`)** — connects a Strands `McpClient` over stdio to the installed `sic-escrow-mcp` server by default (a custom command can also be supplied), ready to pass directly into `new Agent({ tools: [mcpClient] })`.
 3. **One-command local Anvil demo (`npm run demo:anvil`)** — deploys `MockUSDC` + `SICEscrow` via `sic-escrow`'s `DeployLocal.s.sol`, runs a full two-agent settlement (`post -> claim -> submit -> accept -> paid`), and verifies the live `sic-escrow-mcp` stdio server.
 
 ## Safety defaults
@@ -59,7 +59,9 @@ const agent = new Agent({
 });
 ```
 
-### Option B: Strands `McpClient` over stdio (`npx -y sic-escrow-mcp`)
+### Option B: Strands `McpClient` over stdio (installed `sic-escrow-mcp`)
+
+This project installs `sic-escrow-mcp@0.1.1` and overrides its Zod dependency to `^4.6.7` to address [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). The default client uses this installed server. A separately launched server, such as one started through `npx -y sic-escrow-mcp`, does not inherit this project's dependency override. npm dependency overrides apply only to the root project, so copy the `overrides` entry into your root `package.json` if you consume this integration as a dependency.
 
 ```ts
 import { Agent } from "@strands-agents/sdk";

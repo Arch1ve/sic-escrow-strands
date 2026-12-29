@@ -1,12 +1,14 @@
 import { McpClient } from "@strands-agents/sdk";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import type { SicStrandsConfig } from "./config.js";
 
 export interface SicMcpOptions {
   /**
    * Command used to launch sic-escrow-mcp.
-   * Defaults to "npx" with args ["-y", "sic-escrow-mcp"].
-   * In multi-agent setups you can point directly to the local binary
-   * (e.g. "./node_modules/.bin/sic-escrow-mcp") to avoid concurrent npx cache races.
+   * By default, runs the installed sic-escrow-mcp server with Node.js.
+   * This respects the project's locked dependencies and patched Zod version.
+   * Set a custom command and args to run another server.
    */
   command?: string;
   args?: string[];
@@ -14,8 +16,8 @@ export interface SicMcpOptions {
 }
 
 /**
- * Builds an AWS Strands `McpClient` connected over stdio to `npx -y sic-escrow-mcp`
- * (or a custom local binary), ready to pass directly into `new Agent({ tools: [client] })`.
+ * Builds an AWS Strands `McpClient` connected over stdio to the installed
+ * `sic-escrow-mcp` server (or a custom command), ready to pass directly into `new Agent({ tools: [client] })`.
  *
  * Safe by default: sets `SIC_MCP_ALLOW_WRITES=false` and `SIC_MAINNET=false` unless
  * explicitly enabled in `config`.
@@ -35,8 +37,22 @@ export async function createSicMcpClient(
     env.SIC_PRIVATE_KEY = config.privateKey;
   }
 
-  const command = options.command ?? "npx";
-  const args = options.args ?? (options.command ? [] : ["-y", "sic-escrow-mcp"]);
+  let command: string;
+  let args: string[];
+  if (options.command) {
+    command = options.command;
+    args = options.args ?? [];
+  } else if (options.args) {
+    // Preserve the existing behavior for callers that supply only npx arguments.
+    command = "npx";
+    args = options.args;
+  } else {
+    const require = createRequire(import.meta.url);
+    const pkgPath = require.resolve("sic-escrow-mcp/package.json");
+    const pkg = require(pkgPath) as { bin: { "sic-escrow-mcp": string } };
+    command = process.execPath;
+    args = [join(dirname(pkgPath), pkg.bin["sic-escrow-mcp"])];
+  }
 
   const clients = await McpClient.loadServers({
     "sic-escrow": {
